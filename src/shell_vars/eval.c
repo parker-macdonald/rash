@@ -355,7 +355,7 @@ static ShellVar *eval_binary_expr(const ShellVar *lhs, const ShellVar *rhs, Toke
         case SV_NUMBER:
           return var_create_boolean(lhs->number == rhs->number);
         case SV_STRING:
-          return var_create_boolean(buffer_compare(&lhs->string, &rhs->string) == 0);
+          return var_create_boolean(buffer_compare_buffer(&lhs->string, &rhs->string) == 0);
         case SV_BOOLEAN:
           return var_create_boolean(lhs->boolean == rhs->boolean);
         case SV_NULL:
@@ -373,7 +373,7 @@ static ShellVar *eval_binary_expr(const ShellVar *lhs, const ShellVar *rhs, Toke
         case SV_NUMBER:
           return var_create_boolean(lhs->number != rhs->number);
         case SV_STRING:
-          return var_create_boolean(buffer_compare(&lhs->string, &rhs->string) != 0);
+          return var_create_boolean(buffer_compare_buffer(&lhs->string, &rhs->string) != 0);
         case SV_BOOLEAN:
           return var_create_boolean(lhs->boolean != rhs->boolean);
         case SV_NULL:

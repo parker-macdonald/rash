@@ -1,4 +1,5 @@
 #include "rash.h"
+#include <stdbool.h>
 #include <string.h>
 #include <ctype.h>
 #include <errno.h>
@@ -19,7 +20,7 @@
 #include "strings/version.h"
 
 static const char *const HELP_STRING =
-    "Usage: %s [-c] [FILENAME]\n"
+    "Usage: %s [-c] [-f] [FILENAME]\n"
     "If a filename is specified, rash will run the file as a script.\n"
     "If no filename is specified rash will run in interactive mode.\n"
     "The -c option specifies one-shot mode, rash will run one command \n"
@@ -28,15 +29,36 @@ static const char *const HELP_STRING =
     "  rash -c 'echo hello'\n"
     "rash will run 'echo hello', then exit.\n";
 
-static RashInstanceInitResult rash_instance_from_file(Rash *out, const char *filename, char *argv0) {
-  if (file_reader_create_generic(&out->reader, filename)) {
+static RashInstanceInitResult rash_instance_from_file(Rash *out, const char *filename, bool check_for_shebang, char *argv0) {
+  GenericReader reader;
+
+  if (file_reader_create_generic(&reader, filename)) {
     error_f("rash: %s: %s\n", filename, strerror(errno));
     return UNEXPECTED_FAILURE;
+  }
+
+  if (check_for_shebang) {
+    const Buffer *shebang = generic_reader_read(&reader);
+  
+    if (
+      !buffer_starts_with_cstr(shebang, "#!") ||
+      !buffer_ends_with_cstr(shebang, "rash")
+    ) {
+      error_f(
+        "rash: %s does not begin with a shebang (i.e. `#!/usr/bin/env rash`).\n"
+        "Aborting because this file is likely not a rash script.\n"
+        "You may force rash to run this file anyway with `-f`:\n"
+        "%s -f \"%s\"\n", 
+        filename, argv0, filename
+      );
+      return UNEXPECTED_FAILURE;
+    }
   }
 
   out->argv0 = argv0;
   out->tty_fd = -1;
   out->interactive = false;
+  out->reader = reader;
 
   builtins_init(&out->builtins);
   var_state_init(&out->var_state);
@@ -48,19 +70,17 @@ static RashInstanceInitResult rash_instance_from_file(Rash *out, const char *fil
 }
 
 static RashInstanceInitResult rash_instance_interactive(Rash *out, char *argv0) {
+  if (!isatty(STDIN_FILENO)) {
+    error("rash: stdin is not a terminal. Assuming this session is non-interactive.\n");
+
+    return rash_instance_from_file(out, "/dev/stdin", false, argv0);
+  }
+
   int tty_fd = open("/dev/tty", O_RDWR, 0666);
 
   if (tty_fd == -1) {
     error_f("rash: cannot access /dev/tty (%s). Assuming this session is non-interactive.\n", strerror(errno));
-    return rash_instance_from_file(out, "/dev/stdin", argv0);
-  }
-
-  if (!isatty(STDIN_FILENO)) {
-    (void)close(tty_fd);
-
-    error("rash: stdin is not a terminal. Assuming this session is non-interactive.\n");
-
-    return rash_instance_from_file(out, "/dev/stdin", argv0);
+    return rash_instance_from_file(out, "/dev/stdin", false, argv0);
   }
 
   out->argv0 = argv0;
@@ -134,10 +154,20 @@ RashInstanceInitResult rash_instance_init(Rash *out, int argc, char **argv) {
   }
 
   if (argc == 2) {
-    return rash_instance_from_file(out, argv[1], argv[0]);
+    return rash_instance_from_file(out, argv[1], true, argv[0]);
   }
 
   if (argc >= 3) {
+    // force open shell script
+    if (strcmp(argv[1], "-f") == 0 || strcmp(argv[1], "--force") == 0) {
+      if (argc != 3) {
+        error_f("rash: expected one argument after `-f` or `--force`, instead found %d.\n", argc - 2);
+        return UNEXPECTED_FAILURE;
+      }
+
+      return rash_instance_from_file(out, argv[2], false, argv[0]);
+    }
+
     // one-shot mode
     if (strcmp(argv[1], "-c") != 0) {
       error_f(HELP_STRING, argv[0]);

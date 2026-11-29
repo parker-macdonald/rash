@@ -641,7 +641,7 @@ static int scan_token(LexState *s) {
 
   // ------- comments -------
 
-  if (match_many(s, "# ")) {
+  if (match(s, '#')) {
     end_argument_if_needed(s);
     s->current = s->source->length;
     return 0;

@@ -257,21 +257,21 @@ Buffer buffer_slice(const Buffer *self, size_t from, size_t to) {
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 // similar to strcmp, but with buffers
-int buffer_compare(const Buffer *self, const Buffer *other) {
-  size_t min_length = MIN(self->length, other->length);
+int buffer_compare_ptr(const Buffer *self, const void *ptr, size_t length) {
+  size_t min_length = MIN(self->length, length);
 
   for (size_t i = 0; i < min_length; i++) {
-    int diff = self->u8_ptr[i] - other->u8_ptr[i];
+    int diff = self->u8_ptr[i] - ((const uint8_t *)ptr)[i];
 
     if (diff != 0) {
       return diff;
     }
   }
 
-  if (self->length < other->length) {
+  if (self->length < length) {
     return -1;
   }
-  if (self->length > other->length) {
+  if (self->length > length) {
     return 1;
   }
 
@@ -279,14 +279,11 @@ int buffer_compare(const Buffer *self, const Buffer *other) {
 }
 
 int buffer_compare_cstr(const Buffer *self, const char *cstr) {
-  // TODO: there's a way to do this without copying `cstr`, but i dont want to have to worry about it rn
-  Buffer other = buffer_from_cstr(cstr);
+  return buffer_compare_ptr(self, cstr, strlen(cstr));
+}
 
-  int saved = buffer_compare(self, &other);
-
-  buffer_destroy(&other);
-
-  return saved;
+int buffer_compare_buffer(const Buffer *self, const Buffer *other) {
+  return buffer_compare_ptr(self, other->void_ptr, other->length);
 }
 
 // resize the buffer to hold at least `grow_to` bytes. nothing is done if the
@@ -393,13 +390,7 @@ bool buffer_starts_with_ptr(
     return false;
   }
 
-  for (size_t i = 0; i < starts_with_length; i++) {
-    if (self->u8_ptr[i] != ((const uint8_t *)starts_with)[i]) {
-      return false;
-    }
-  }
-
-  return true;
+  return memcmp(self->void_ptr, starts_with, starts_with_length) == 0;
 }
 
 bool buffer_starts_with_cstr(const Buffer *self, const char *starts_with) {
@@ -418,6 +409,34 @@ bool buffer_starts_with_byte(const Buffer *self, uint8_t starts_with) {
   return buffer_starts_with_ptr(self, &starts_with, 1);
 }
 
+bool buffer_ends_with_ptr(const Buffer *self, const void *ends_with, size_t ends_with_length) {
+  if (self->length < ends_with_length) {
+    return false;
+  }
+
+  return memcmp(
+    self->u8_ptr + self->length - ends_with_length, 
+    ends_with, 
+    ends_with_length
+  ) == 0;
+}
+
+bool buffer_ends_with_cstr(const Buffer *self, const char *ends_with) {
+  return buffer_ends_with_ptr(self, ends_with, strlen(ends_with));
+}
+
+bool buffer_ends_with_buffer(const Buffer *self, const Buffer *ends_with) {
+  return buffer_ends_with_ptr(self, ends_with->void_ptr, ends_with->length);
+}
+
+bool buffer_ends_with_char(const Buffer *self, char ends_with) {
+  return buffer_ends_with_ptr(self, &ends_with, 1);
+}
+
+bool buffer_ends_with_byte(const Buffer *self, uint8_t ends_with) {
+  return buffer_ends_with_ptr(self, &ends_with, 1);
+}
+
 // ---------- buffer list ------------
 
 void buffer_list_destroy(BufferList *list) {
@@ -429,7 +448,7 @@ void buffer_list_destroy(BufferList *list) {
 }
 
 static int compare(const void *a, const void *b) {
-  return buffer_compare((const Buffer *)a, (const Buffer *)b);
+  return buffer_compare_buffer((const Buffer *)a, (const Buffer *)b);
 }
 
 void buffer_list_sort(BufferList *list) {
