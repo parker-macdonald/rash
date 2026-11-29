@@ -1,5 +1,7 @@
 #include "lib/buffer.h"
 
+#include <errno.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <assert.h>
 #include <stdarg.h>
@@ -7,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdbool.h>
+#include <unistd.h>
 
 #include "lib/error.h"
 #include "lib/vector.h"
@@ -85,6 +88,43 @@ Buffer buffer_from_format(const char *format, ...) {
   rash_assert(size == new_size, "vsnprintf weirdness happened");
 
   return buffer;
+}
+
+// read an entire file into memory and put it's contents into a buffer
+// returns -1 on failure (i.e. i/o error, file not found, etc.) errno is set.
+// out must not contain anything (it is not freed before being overwritten),
+// nothing is wrote to out on failure
+int buffer_from_file(Buffer *out, const char *filename) {
+  Buffer file_contents = {0};
+
+  int fd = open(filename, O_RDONLY);
+
+  if (fd == -1) {
+    return -1;
+  }
+
+  ssize_t nread;
+  do {
+    char buffer[512] = {0};
+
+    nread = read(fd, buffer, sizeof(buffer));
+
+    if (nread == -1) {
+      buffer_destroy(&file_contents);
+      
+      // close may override errno
+      int saved_errno = errno;
+      (void)close(fd);
+      errno = saved_errno;
+
+      return -1;
+    }
+
+    buffer_append_ptr(&file_contents, buffer, (size_t)nread);
+  } while (nread > 0);
+
+  *out = file_contents;
+  return 0;
 }
 
 // clone a buffer, creating a new one referencing a copy of the old ones data.
@@ -192,6 +232,20 @@ void buffer_copy(Buffer *self, const Buffer *other) {
   self->length = other->length;
 }
 
+// move the contents of src to dest
+// think of this as Buffer dest = std::move(src)
+// dest must not contain anything (it is not freed before being overwritten)
+// the length, capacity, and data ptr of src are set to zero
+void buffer_move(Buffer *dest, Buffer *src) {
+  dest->_capacity = src->_capacity;
+  dest->length    = src->length;
+  dest->void_ptr  = src->void_ptr;
+
+  src->_capacity = 0;
+  src->length    = 0;
+  src->void_ptr  = NULL;
+}
+
 // construct a buffer by "slicing" another from index `from` to index `to`.
 // `from` is inclusive, `to` is exclusive. i.e. Buffer buffer =
 // buffer_from_cstr("hi there"); Buffer slice = buffer_slice(3, buffer.length);
@@ -283,6 +337,10 @@ char *buffer_clone_to_cstr(const Buffer *self) {
 // set the length of a buffer to zero
 void buffer_clear(Buffer *self) {
   self->length = 0;
+}
+
+void buffer_print(const Buffer *self) {
+  (void)fwrite(self->void_ptr, 1, self->length, stdout);
 }
 
 size_t buffer_find_next(const Buffer *self, uint8_t search_for, size_t start_from) {

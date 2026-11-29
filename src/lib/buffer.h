@@ -35,6 +35,12 @@ Buffer buffer_from_cstr(const char *cstr);
 ATTRIB_PRINTF(1, 2)
 Buffer buffer_from_format(const char *format, ...);
 
+// read an entire file into memory and put it's contents into a buffer
+// returns -1 on failure (i.e. i/o error, file not found, etc.) errno is set.
+// out must not contain anything (it is not freed before being overwritten),
+// nothing is wrote to out on failure
+int buffer_from_file(Buffer *out, const char *filename);
+
 // clone a buffer, creating a new one referencing a copy of the old ones data.
 Buffer buffer_clone(const Buffer *other);
 
@@ -104,6 +110,12 @@ void buffer_remove_n(Buffer *self, size_t at, size_t count);
 // copy the contents of one buffer into another existing buffer
 void buffer_copy(Buffer *self, const Buffer *other);
 
+// move the contents of src to dest
+// think of this as Buffer dest = std::move(src)
+// dest must not contain anything (it is not freed before being overwritten)
+// the length, capacity, and data ptr of src are set to zero
+void buffer_move(Buffer *dest, Buffer *src);
+
 // construct a buffer by "slicing" another from index `from` to index `to`.
 // `from` is inclusive, `to` is exclusive. i.e. Buffer buffer =
 // buffer_from_cstr("hi there"); Buffer slice = buffer_slice(3, buffer.length);
@@ -134,6 +146,9 @@ char *buffer_clone_to_cstr(const Buffer *self);
 
 // set the length of a buffer to zero
 void buffer_clear(Buffer *self);
+
+// print the contents of a buffer to stdout
+void buffer_print(const Buffer *self);
 
 size_t buffer_find_next(const Buffer *self, uint8_t search_for, size_t start_from);
 
