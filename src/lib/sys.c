@@ -75,3 +75,19 @@ int getenv_buffer(const char *name, Buffer *out) {
   *out = buffer_from_cstr(value);
   return 0;
 }
+
+int write_all(int fd, const void *buf, size_t count) {
+  size_t written = 0;
+
+  while (written != count) {
+    ssize_t wrote = write(fd, (const char *)buf + written, count - written);
+
+    if (wrote == -1) {
+      return -1;
+    }
+
+    written += (size_t)wrote;
+  }
+
+  return 0;
+}

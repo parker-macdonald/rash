@@ -22,4 +22,6 @@ Buffer gethostname_buffer(void);
 // returns 0 on success, -1 on failure
 int getenv_buffer(const char *name, Buffer *out);
 
+int write_all(int fd, const void *buf, size_t count);
+
 #endif
