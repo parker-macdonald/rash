@@ -29,7 +29,7 @@ static const char *const HELP_STRING =
     "rash will run 'echo hello', then exit.\n";
 
 static RashInstanceInitResult rash_instance_from_file(Rash *out, const char *filename, char *argv0) {
-  if (file_reader_create(&out->reader, filename)) {
+  if (file_reader_create_generic(&out->reader, filename)) {
     error_f("rash: %s: %s\n", filename, strerror(errno));
     return UNEXPECTED_FAILURE;
   }

@@ -29,7 +29,7 @@ int builtin_source(char *const *argv) {
 
   GenericReader file_reader;
   
-  if (file_reader_create(&file_reader, argv[1])) {
+  if (file_reader_create_generic(&file_reader, argv[1])) {
     error_f("source: %s: %s\n", argv[1], strerror(errno));
     return EXIT_FAILURE;
   }

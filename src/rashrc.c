@@ -21,7 +21,7 @@ int load_rashrc(void) {
   char *rc_path = dynamic_sprintf("%s/.rashrc", home);
 
   GenericReader reader;
-  int status = file_reader_create(&reader, rc_path);
+  int status = file_reader_create_generic(&reader, rc_path);
   free(rc_path);
 
   if (status) {
