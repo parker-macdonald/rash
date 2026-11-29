@@ -96,7 +96,7 @@ TEST_SUITE("buffer", {
       Buffer buffer1 = buffer_from_cstr("abcdefgh");
       Buffer buffer2 = buffer_from_cstr("abcdefgh");
       
-      ASSERT_EQ(buffer_compare(&buffer1, &buffer2), 0);
+      ASSERT_EQ(buffer_compare_buffer(&buffer1, &buffer2), 0);
       buffer_destroy(&buffer1);
       buffer_destroy(&buffer2);
     }
@@ -105,7 +105,7 @@ TEST_SUITE("buffer", {
       Buffer buffer1 = buffer_from_cstr("bbcdefgh");
       Buffer buffer2 = buffer_from_cstr("abcdefgh");
       
-      ASSERT_EQ(buffer_compare(&buffer1, &buffer2), 1);
+      ASSERT_EQ(buffer_compare_buffer(&buffer1, &buffer2), 1);
       buffer_destroy(&buffer1);
       buffer_destroy(&buffer2);
     }
@@ -114,7 +114,7 @@ TEST_SUITE("buffer", {
       Buffer buffer1 = buffer_from_cstr("abcd");
       Buffer buffer2 = buffer_from_cstr("abcdefgh");
       
-      ASSERT_EQ(buffer_compare(&buffer1, &buffer2), -1);
+      ASSERT_EQ(buffer_compare_buffer(&buffer1, &buffer2), -1);
       buffer_destroy(&buffer1);
       buffer_destroy(&buffer2);
     }
@@ -123,7 +123,7 @@ TEST_SUITE("buffer", {
       Buffer buffer1 = buffer_from_cstr("abcdefgh");
       Buffer buffer2 = buffer_from_cstr("abcd");
       
-      ASSERT_EQ(buffer_compare(&buffer1, &buffer2), 1);
+      ASSERT_EQ(buffer_compare_buffer(&buffer1, &buffer2), 1);
       buffer_destroy(&buffer1);
       buffer_destroy(&buffer2);
     }

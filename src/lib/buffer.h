@@ -35,6 +35,12 @@ Buffer buffer_from_cstr(const char *cstr);
 ATTRIB_PRINTF(1, 2)
 Buffer buffer_from_format(const char *format, ...);
 
+// read an entire file into memory and put it's contents into a buffer
+// returns -1 on failure (i.e. i/o error, file not found, etc.) errno is set.
+// out must not contain anything (it is not freed before being overwritten),
+// nothing is wrote to out on failure
+int buffer_from_file(Buffer *out, const char *filename);
+
 // clone a buffer, creating a new one referencing a copy of the old ones data.
 Buffer buffer_clone(const Buffer *other);
 
@@ -104,6 +110,12 @@ void buffer_remove_n(Buffer *self, size_t at, size_t count);
 // copy the contents of one buffer into another existing buffer
 void buffer_copy(Buffer *self, const Buffer *other);
 
+// move the contents of src to dest
+// think of this as Buffer dest = std::move(src)
+// dest must not contain anything (it is not freed before being overwritten)
+// the length, capacity, and data ptr of src are set to zero
+void buffer_move(Buffer *dest, Buffer *src);
+
 // construct a buffer by "slicing" another from index `from` to index `to`.
 // `from` is inclusive, `to` is exclusive. i.e. Buffer buffer =
 // buffer_from_cstr("hi there"); Buffer slice = buffer_slice(3, buffer.length);
@@ -111,10 +123,11 @@ void buffer_copy(Buffer *self, const Buffer *other);
 Buffer buffer_slice(const Buffer *self, size_t from, size_t to);
 
 // similar to strcmp, but with buffers
-int buffer_compare(const Buffer *self, const Buffer *other);
+int buffer_compare_ptr(const Buffer *self, const void *ptr, size_t length);
 
-// compare a buffer to a cstr
 int buffer_compare_cstr(const Buffer *self, const char *cstr);
+
+int buffer_compare_buffer(const Buffer *self, const Buffer *other);
 
 // resize the buffer to hold at least `grow_to` bytes. nothing is done if the
 // buffer can already hold `grow_to` bytes
@@ -134,6 +147,9 @@ char *buffer_clone_to_cstr(const Buffer *self);
 
 // set the length of a buffer to zero
 void buffer_clear(Buffer *self);
+
+// print the contents of a buffer to stdout
+void buffer_print(const Buffer *self);
 
 size_t buffer_find_next(const Buffer *self, uint8_t search_for, size_t start_from);
 
@@ -168,6 +184,30 @@ bool buffer_starts_with_byte(const Buffer *self, uint8_t starts_with);
     uint8_t:        buffer_starts_with_byte, \
     char:           buffer_starts_with_char \
   ) (self, starts_with)
+
+// functions to check if a buffer ends with something
+
+bool buffer_ends_with_ptr(const Buffer *self, const void *ends_with, size_t ends_with_length);
+
+bool buffer_ends_with_cstr(const Buffer *self, const char *ends_with);
+
+bool buffer_ends_with_buffer(const Buffer *self, const Buffer *ends_with);
+
+bool buffer_ends_with_char(const Buffer *self, char ends_with);
+
+bool buffer_ends_with_byte(const Buffer *self, uint8_t ends_with);
+
+#define buffer_ends_with(self, ends_with) \
+  _Generic( \
+    ends_with, \
+    char *:         buffer_ends_with_cstr, \
+    const char *:   buffer_ends_with_cstr, \
+    Buffer *:       buffer_ends_with_buffer, \
+    const Buffer *: buffer_ends_with_buffer, \
+    int:            buffer_ends_with_byte, \
+    uint8_t:        buffer_ends_with_byte, \
+    char:           buffer_ends_with_char \
+  ) (self, ends_with)
 
 // ------ buffer list -------
 

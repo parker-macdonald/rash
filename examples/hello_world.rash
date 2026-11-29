@@ -1,3 +1,5 @@
+#!/usr/bin/env rash
+
 setvar a hello
 setvar b world
 

@@ -1,5 +1,7 @@
 #include "lib/buffer.h"
 
+#include <errno.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <assert.h>
 #include <stdarg.h>
@@ -7,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdbool.h>
+#include <unistd.h>
 
 #include "lib/error.h"
 #include "lib/vector.h"
@@ -85,6 +88,43 @@ Buffer buffer_from_format(const char *format, ...) {
   rash_assert(size == new_size, "vsnprintf weirdness happened");
 
   return buffer;
+}
+
+// read an entire file into memory and put it's contents into a buffer
+// returns -1 on failure (i.e. i/o error, file not found, etc.) errno is set.
+// out must not contain anything (it is not freed before being overwritten),
+// nothing is wrote to out on failure
+int buffer_from_file(Buffer *out, const char *filename) {
+  Buffer file_contents = {0};
+
+  int fd = open(filename, O_RDONLY);
+
+  if (fd == -1) {
+    return -1;
+  }
+
+  ssize_t nread;
+  do {
+    char buffer[512] = {0};
+
+    nread = read(fd, buffer, sizeof(buffer));
+
+    if (nread == -1) {
+      buffer_destroy(&file_contents);
+      
+      // close may override errno
+      int saved_errno = errno;
+      (void)close(fd);
+      errno = saved_errno;
+
+      return -1;
+    }
+
+    buffer_append_ptr(&file_contents, buffer, (size_t)nread);
+  } while (nread > 0);
+
+  *out = file_contents;
+  return 0;
 }
 
 // clone a buffer, creating a new one referencing a copy of the old ones data.
@@ -192,6 +232,20 @@ void buffer_copy(Buffer *self, const Buffer *other) {
   self->length = other->length;
 }
 
+// move the contents of src to dest
+// think of this as Buffer dest = std::move(src)
+// dest must not contain anything (it is not freed before being overwritten)
+// the length, capacity, and data ptr of src are set to zero
+void buffer_move(Buffer *dest, Buffer *src) {
+  dest->_capacity = src->_capacity;
+  dest->length    = src->length;
+  dest->void_ptr  = src->void_ptr;
+
+  src->_capacity = 0;
+  src->length    = 0;
+  src->void_ptr  = NULL;
+}
+
 // construct a buffer by "slicing" another from index `from` to index `to`.
 // `from` is inclusive, `to` is exclusive. i.e. Buffer buffer =
 // buffer_from_cstr("hi there"); Buffer slice = buffer_slice(3, buffer.length);
@@ -203,21 +257,21 @@ Buffer buffer_slice(const Buffer *self, size_t from, size_t to) {
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 // similar to strcmp, but with buffers
-int buffer_compare(const Buffer *self, const Buffer *other) {
-  size_t min_length = MIN(self->length, other->length);
+int buffer_compare_ptr(const Buffer *self, const void *ptr, size_t length) {
+  size_t min_length = MIN(self->length, length);
 
   for (size_t i = 0; i < min_length; i++) {
-    int diff = self->u8_ptr[i] - other->u8_ptr[i];
+    int diff = self->u8_ptr[i] - ((const uint8_t *)ptr)[i];
 
     if (diff != 0) {
       return diff;
     }
   }
 
-  if (self->length < other->length) {
+  if (self->length < length) {
     return -1;
   }
-  if (self->length > other->length) {
+  if (self->length > length) {
     return 1;
   }
 
@@ -225,14 +279,11 @@ int buffer_compare(const Buffer *self, const Buffer *other) {
 }
 
 int buffer_compare_cstr(const Buffer *self, const char *cstr) {
-  // TODO: there's a way to do this without copying `cstr`, but i dont want to have to worry about it rn
-  Buffer other = buffer_from_cstr(cstr);
+  return buffer_compare_ptr(self, cstr, strlen(cstr));
+}
 
-  int saved = buffer_compare(self, &other);
-
-  buffer_destroy(&other);
-
-  return saved;
+int buffer_compare_buffer(const Buffer *self, const Buffer *other) {
+  return buffer_compare_ptr(self, other->void_ptr, other->length);
 }
 
 // resize the buffer to hold at least `grow_to` bytes. nothing is done if the
@@ -285,6 +336,10 @@ void buffer_clear(Buffer *self) {
   self->length = 0;
 }
 
+void buffer_print(const Buffer *self) {
+  (void)fwrite(self->void_ptr, 1, self->length, stdout);
+}
+
 size_t buffer_find_next(const Buffer *self, uint8_t search_for, size_t start_from) {
   assert(start_from < self->length);
 
@@ -335,13 +390,7 @@ bool buffer_starts_with_ptr(
     return false;
   }
 
-  for (size_t i = 0; i < starts_with_length; i++) {
-    if (self->u8_ptr[i] != ((const uint8_t *)starts_with)[i]) {
-      return false;
-    }
-  }
-
-  return true;
+  return memcmp(self->void_ptr, starts_with, starts_with_length) == 0;
 }
 
 bool buffer_starts_with_cstr(const Buffer *self, const char *starts_with) {
@@ -360,6 +409,34 @@ bool buffer_starts_with_byte(const Buffer *self, uint8_t starts_with) {
   return buffer_starts_with_ptr(self, &starts_with, 1);
 }
 
+bool buffer_ends_with_ptr(const Buffer *self, const void *ends_with, size_t ends_with_length) {
+  if (self->length < ends_with_length) {
+    return false;
+  }
+
+  return memcmp(
+    self->u8_ptr + self->length - ends_with_length, 
+    ends_with, 
+    ends_with_length
+  ) == 0;
+}
+
+bool buffer_ends_with_cstr(const Buffer *self, const char *ends_with) {
+  return buffer_ends_with_ptr(self, ends_with, strlen(ends_with));
+}
+
+bool buffer_ends_with_buffer(const Buffer *self, const Buffer *ends_with) {
+  return buffer_ends_with_ptr(self, ends_with->void_ptr, ends_with->length);
+}
+
+bool buffer_ends_with_char(const Buffer *self, char ends_with) {
+  return buffer_ends_with_ptr(self, &ends_with, 1);
+}
+
+bool buffer_ends_with_byte(const Buffer *self, uint8_t ends_with) {
+  return buffer_ends_with_ptr(self, &ends_with, 1);
+}
+
 // ---------- buffer list ------------
 
 void buffer_list_destroy(BufferList *list) {
@@ -371,7 +448,7 @@ void buffer_list_destroy(BufferList *list) {
 }
 
 static int compare(const void *a, const void *b) {
-  return buffer_compare((const Buffer *)a, (const Buffer *)b);
+  return buffer_compare_buffer((const Buffer *)a, (const Buffer *)b);
 }
 
 void buffer_list_sort(BufferList *list) {
