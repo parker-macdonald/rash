@@ -1,11 +1,35 @@
 #include "history.h"
 
 #include <assert.h>
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
+#include "lib/error.h"
 #include "lib/vector.h"
+#include "readers/file_reader.h"
 #include "readers/interactive_reader/types.h"
+
+int history_load_from_file(InteractiveReader *reader, const char *filename) {
+  FileReader file_reader;
+  if (file_reader_create(&file_reader, filename)) {
+    error_f("rash: could not open history file: %s: %s\n", filename, strerror(errno));
+    return -1;
+  }
+
+  while (1) {
+    const Buffer *line = file_reader_read(&file_reader);
+
+    if (line == NULL) {
+      break;
+    }
+
+    VECTOR_PUSH(reader->history, buffer_clone(line));
+  }
+
+  return 0;
+}
 
 void history_clear(InteractiveReader *reader) {
   VECTOR_DESTROY(reader->history);

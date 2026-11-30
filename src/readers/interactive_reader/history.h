@@ -4,6 +4,8 @@
 #include "lib/buffer.h"
 #include "readers/interactive_reader/types.h"
 
+int history_load_from_file(InteractiveReader *reader, const char *filename);
+
 void history_clear(InteractiveReader *reader);
 
 void history_print(const InteractiveReader *reader, int count);

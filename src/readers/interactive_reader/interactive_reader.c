@@ -17,6 +17,8 @@ void interactive_reader_init(InteractiveReader *self) {
   self->history.data = NULL;
 
   actions_default(&self->action_set);
+  
+  history_load_from_file(self, "/home/parker/.rash_history");
 }
 
 void interactive_reader_destroy(InteractiveReader *self) {
