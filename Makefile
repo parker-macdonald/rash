@@ -1,5 +1,5 @@
-VERSION=0.8.3
-RELEASED="November 29th, 2026"
+VERSION=0.8.4
+RELEASED="December 19th, 2026"
 
 PREFIX := /usr/local
 
