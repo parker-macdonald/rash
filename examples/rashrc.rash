@@ -1,7 +1,7 @@
 #!/usr/bin/env rash
 
-# start an ssh-agent for this session
+// start an ssh-agent for this session
 eval $(ssh-agent)
 
-# set a prompt user@host:/working/dir$
+// set a prompt user@host:/working/dir$
 config set interactive.prompt 'LOGIN + "@" + HOSTNAME + ":" + PPWD + (EUID == 0 ? "#" : "$") + " "'

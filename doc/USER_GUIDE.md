@@ -18,8 +18,8 @@ Like most shells you can set a custom prompt, but in rash this is accomplished u
 
 For example:
 
-```bash
-config set interactive.prompt 'LOGIN + "<- thats me "' # sets prompt to username <- thats me
+```console
+$ config set interactive.prompt 'LOGIN + "<- thats me "' // sets prompt to username <- thats me
 ```
 
 There's a bunch of builtin variables you can use for different things, a few include:
@@ -65,7 +65,7 @@ $ cat example.rash
 setvar a hello
 setvar b world
 
-echo {a} {b} # prints hello world
+echo {a} {b} // prints hello world
 $ rash example.rash
 hello world
 ```
@@ -110,13 +110,13 @@ To declare a shell variable, you use the `setvar` command. This command uses typ
 For example:
 
 ```sh
-# with type inference
+// with type inference
 setvar my_str hello
 setvar my_num 67
 setvar my_bool true
 setvar my_null null
 
-# without type inference
+// without type inference
 setvar my_str -t string 67
 setvar my_num -t number 420
 setvar my_bool -t boolean false
@@ -137,8 +137,8 @@ An example:
 setvar num_1 32
 setvar num_2 35
 
-echo {num_1} # prints 32
-echo {num_1 + num_2} # prints 67
+echo {num_1} // prints 32
+echo {num_1 + num_2} // prints 67
 ```
 
 ### Shell Variables: Operators
@@ -188,8 +188,8 @@ You might be wondering what `LAST_STATUS` is doing in the list of shell variable
 
 For example:
 
-```bash
-$ rash -c "exit 69" # use one-shot mode to run a process with an exit code of 69
+```console
+$ rash -c "exit 69" // use one-shot mode to run a process with an exit code of 69
 $ echo {LAST_STATUS}
 69
 $ false
@@ -198,7 +198,7 @@ $ echo {LAST_STATUS}
 $ true
 $ echo {LAST_STATUS}
 0
-$ true | true | false # this is a pipeline
+$ true | true | false // this is a pipeline
 $ echo {LAST_STATUS}
 1
 ```
@@ -209,19 +209,19 @@ Environment variables are retrived with `$` syntax (just like in bash), and can 
 
 ```bash
 setenv A hello
-# or
+// or
 export B=world
 
-echo $A $B # prints hello world
-echo ${A} ${B} # also prints hello world
+echo $A $B // prints hello world
+echo ${A} ${B} // also prints hello world
 ```
 
 The reason you might want to putt braces around the name of the variable is so that you can access variables that have more than just letters, numbers, and underscores in the name.
 
 ```bash
 setenv 'what!?' value
-echo $what!? # rash: environment variable ‘what’ does not exist.
-echo ${what!?} # value
+echo $what!? // rash: environment variable ‘what’ does not exist.
+echo ${what!?} // value
 ```
 
 ### Subshells
@@ -239,14 +239,14 @@ The result of `whoami` gets set as the third argument to echo, so if `whoami` pr
 Another useful thing you can do with subshells is run a command with a set environment variable without changing environment variables of the current shell.
 
 ```bash
-echo $(export a=5; echo $a) # 5
-echo $a # rash: environment variable ‘a’ does not exist.
+echo $(export a=5; echo $a) // 5
+echo $a // rash: environment variable ‘a’ does not exist.
 ```
 
 Another thing worth noting is that control characters get stripped out of the output, so for example:
 
 ```bash
-echo $(echo -e 'line 1\nline2') # line1line2
+echo $(echo -e 'line 1\nline2') // line1line2
 ```
 
 Since `\n` is a control character, it is not present in the final output.
@@ -256,9 +256,9 @@ Another another thing worth noting is that the result of the command in the subs
 ```bash
 echo contents > 'file with space.txt'
 
-cat $(echo 'file with space.txt') # prints: 'contents'
-# is equivalent to:
-cat 'file with space.txt' # also prints: 'contents'
-# and is NOT equivalent to:
-cat file with space.txt # cannot find 'file', 'with', or 'space.txt'
+cat $(echo 'file with space.txt') // prints: 'contents'
+// is equivalent to:
+cat 'file with space.txt' // also prints: 'contents'
+// and is NOT equivalent to:
+cat file with space.txt // cannot find 'file', 'with', or 'space.txt'
 ```
