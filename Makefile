@@ -54,6 +54,10 @@ SRC := ${wildcard src/**/*.c} ${wildcard src/**/**/*.c} ${wildcard src/*.c}
 HEADERS := ${wildcard src/**/*.h} ${wildcard src/**/**/*.h} ${wildcard src/*.h}
 OBJ := ${SRC:%.c=$(BUILD)/%.o}
 
+$(info CC           = $(CC))
+$(info CFLAGS       = $(CFLAGS))
+$(info CFLAG_ERRORS = $(CFLAG_ERRORS))
+$(info LDFLAGS      = $(LDFLAGS))
 
 .PHONY: all clean build install lint format
 .DEFAULT: all
@@ -69,14 +73,16 @@ lint:
 build: $(BUILD)/$(OUT)
 
 $(BUILD)/$(OUT): $(OBJ)
-	$(CC) -o $(BUILD)/$(OUT) $(LDFLAGS) $^
+	@echo LD $@
+	@$(CC) -o $(BUILD)/$(OUT) $(LDFLAGS) $^
 
 $(BUILD)/%.o: %.c
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) $(CFLAG_ERRORS) -c -o $@ $<
+	@echo CC $<
+	@$(CC) $(CFLAGS) $(CFLAG_ERRORS) -c -o $@ $<
 
 clean:
-	@rm -rf $(BUILD)
+	rm -rf $(BUILD)
 
 install:
 	mkdir -p ${DESTDIR}${PREFIX}/bin
