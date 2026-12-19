@@ -2,6 +2,8 @@
 #define FILE_READER_H
 
 #include <stdio.h>
+
+#include "lib/buffer.h"
 #include "readers/generic_reader.h"
 
 typedef struct {

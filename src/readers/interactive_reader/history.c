@@ -8,6 +8,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "lib/buffer.h"
 #include "lib/error.h"
 #include "lib/sys.h"
 #include "lib/vector.h"
@@ -83,23 +84,32 @@ void write_current_line_to_history_file(const InteractiveReader *self) {
   char *file_path = buffer_clone_to_cstr(&self->history_file);
 
   int fd = open(file_path, O_WRONLY | O_CREAT | O_APPEND, 0664);
-  free(file_path);
 
   if (fd == -1) {
     error_f("rash: cannot open history file: `%s`: %s\n", file_path, strerror(errno));
+    free(file_path);
+    return;
   }
 
   if (write_all(fd, self->buffer.void_ptr, self->buffer.length) == -1) {
     error_f("rash: cannot write history to file: `%s`: %s\n", file_path, strerror(errno));
+    free(file_path);
+    return;
   }
 
   if (write(fd, "\n", 1) == -1) {
     error_f("rash: cannot write history to file: `%s`: %s\n", file_path, strerror(errno));
+    free(file_path);
+    return;
   }
 
   if (close(fd) == -1) {
     error_f("rash: cannot close history file: `%s`: %s\n", file_path, strerror(errno));
+    free(file_path);
+    return;
   }
+
+  free(file_path);
 }
 
 void clear_history_file(const InteractiveReader *self) {
@@ -107,13 +117,17 @@ void clear_history_file(const InteractiveReader *self) {
 
   int fd = open(file_path, O_WRONLY | O_CREAT | O_TRUNC, 0664);
 
-  free(file_path);
-
   if (fd == -1) {
     error_f("rash: cannot open history file: `%s`: %s\n", file_path, strerror(errno));
+    free(file_path);
+    return;
   }
 
   if (close(fd) == -1) {
     error_f("rash: cannot close history file: `%s`: %s\n", file_path, strerror(errno));
+    free(file_path);
+    return;
   }
+
+  free(file_path);
 }
