@@ -42,8 +42,6 @@ void history_clear(InteractiveReader *reader) {
   reader->history.data = NULL;
 
   reader->history_curr = 0;
-
-  clear_history_file(reader);
 }
 
 void history_print(const InteractiveReader *reader, int count) {
@@ -85,7 +83,6 @@ void write_current_line_to_history_file(const InteractiveReader *self) {
   char *file_path = buffer_clone_to_cstr(&self->history_file);
 
   int fd = open(file_path, O_WRONLY | O_CREAT | O_APPEND, 0664);
-
   free(file_path);
 
   if (fd == -1) {

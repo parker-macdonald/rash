@@ -52,16 +52,14 @@ static void reader_begin(InteractiveReader *self) {
   enable_raw_mode();
 
   if (get_cursor_col() != 1) {
-    printf("\r\n%%no-newline%%\n");
+    printf("\r\n%%no-newline%%\r\n");
   }
 
-  printf("\r%.*s", (int)self->prompt.length, self->prompt.char_ptr);
+  buffer_print(&self->prompt);
   (void)fflush(stdout);
 }
 
 static void reader_end(InteractiveReader *self) {
-  write_current_line_to_history_file(self);
-
   buffer_destroy(&self->prompt);
   disable_raw_mode();
 }
@@ -82,6 +80,7 @@ const Buffer *interactive_reader_read(InteractiveReader *self) {
     }
   }
 
+  write_current_line_to_history_file(self);
   reader_end(self);
   return &self->buffer;
 }
@@ -92,4 +91,5 @@ void interactive_reader_hist_print(const InteractiveReader *self, int count) {
 
 void interactive_reader_hist_clear(InteractiveReader *self) {
   history_clear(self);
+  clear_history_file(self);
 }
