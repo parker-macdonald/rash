@@ -8,52 +8,25 @@
 #include "lib/error.h"
 
 static const char *const CONFIG_HELP =
-"Usage: config get|set KEY VALUE\n"
-"Set the config key to a value. Currently the only config key is `interactive.prompt`\n"
-"which can be set to a shell expression (which is a string).\n"
+"Usage: config get|set|list KEY VALUE\n"
+"\n"
+"Set the config key to a value. Currently the only config keys are\n"
+"`interactive.prompt` (which can be set to a shell expression which is a\n"
+"string), and `interactive.history_file`.\n"
 "For example:\n"
 "`config set interactive.prompt 'LOGIN + \"@\" + HOST + \":\" + PPWD + (EUID == 0 ? \"#\" : \"$\") + \" \"`";
 
-static const Buffer *get_config(const char *key) {
+static Buffer *get_config(const char *key) {
   if (strcmp(key, "interactive.prompt") == 0) {
-    if (!instance.interactive) {
-      error("config: this rash instance is not interactive, cannot get `interactive.prompt`.\n");
-      return NULL;
-    }
-
     return &instance.interactive_prompt;
   }
 
   if (strcmp(key, "interactive.history_file") == 0) {
-    if (!instance.interactive) {
-      error("config: this rash instance is not interactive, cannot get `interactive.history_file`.\n");
-      return NULL;
-    }
-
     return &instance.interactive_reader.history_file;
   }
 
   error_f("config: no such key `%s`.\n", key);
   return NULL;
-}
-
-static int set_config(const char *key, const char *value) {
-  Buffer value_buf = buffer_from_cstr(value);
-
-  if (strcmp(key, "interactive.prompt") == 0) {
-    buffer_destroy(&instance.interactive_prompt);
-    instance.interactive_prompt = value_buf;
-    return EXIT_SUCCESS;
-  }
-
-  if (strcmp(key, "interactive.history_file") == 0) {
-    buffer_destroy(&instance.interactive_reader.history_file);
-    instance.interactive_reader.history_file = value_buf;
-    return EXIT_SUCCESS;
-  }
-
-  error_f("config: no such config key `%s`.\n", key);
-  return EXIT_FAILURE;
 }
 
 int builtin_config(char *const *argv) {
@@ -67,8 +40,18 @@ int builtin_config(char *const *argv) {
     return EXIT_SUCCESS;
   }
 
+  if (!instance.interactive) {
+    error("config: this rash instance is not interactive, cannot set shell configuraions.\n");
+    return EXIT_FAILURE;
+  }
+
   if (strcmp(argv[1], "get") == 0) {
     const char *key = argv[2];
+    
+    if (key == NULL) {
+      error("config: expected config key after `set`.\n");
+      return EXIT_FAILURE;
+    }
     
     const Buffer *value = get_config(key);
 
@@ -76,8 +59,7 @@ int builtin_config(char *const *argv) {
       return EXIT_FAILURE;
     }
 
-    buffer_print(value);
-    putchar('\n');
+    printf("%.*s\n", (int)value->length, value->char_ptr);
     return EXIT_SUCCESS;
   }
 
@@ -93,11 +75,32 @@ int builtin_config(char *const *argv) {
     }
 
     const char *key = argv[2];
-    const char *value = argv[3];
+    const char *new_value = argv[3];
 
-    return set_config(key, value);
+    Buffer *old_value = get_config(key);
+
+    // get config will print an error
+    if (old_value == NULL) {
+      return EXIT_FAILURE;
+    }
+
+    buffer_destroy(old_value);
+    *old_value = buffer_from_cstr(new_value);
+    return EXIT_SUCCESS;
   }
 
-  error_f("config: unknown subcommand `%s`, try `get`, `set`, or `--help`.\n", argv[1]);
+  if (strcmp(argv[1], "list") == 0) {
+    printf(
+      "interactive.prompt:\t%.*s\n"
+      "interactive.history_file:\t%.*s\n",
+      (int)instance.interactive_prompt.length,
+      instance.interactive_prompt.char_ptr,
+      (int)instance.interactive_reader.history_file.length,
+      instance.interactive_reader.history_file.char_ptr
+    );
+    return EXIT_SUCCESS;
+  }
+
+  error_f("config: unknown subcommand `%s`, try `get`, `set`, `list`, or `--help`.\n", argv[1]);
   return EXIT_FAILURE;
 }
