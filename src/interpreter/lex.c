@@ -513,7 +513,7 @@ static int single_quote(LexState *s) {
     }
 
     if (is_at_end(s)) {
-      error_f("rash: Expected closing ‘\"’ character.\n");
+      error_f("rash: Expected closing ‘'’ character.\n");
       return -1;
     }
 
