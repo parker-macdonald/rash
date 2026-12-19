@@ -2,6 +2,7 @@
 
 #include <errno.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -48,6 +49,31 @@ void update_active_buffer(InteractiveReader *reader, Buffer *buffer) {
   reader->buffer_offset = buffer->length;
 
   reader->cursor_pos = get_line_width(reader);
+}
+
+unsigned get_cursor_col(void) {
+  (void)fputs("\033[6n", stdout);
+  (void)fflush(stdout);
+
+  unsigned row = 0;
+  unsigned col = 0;
+
+  // TODO error handling
+  (void)scanf("\033[%u;%uR", &row, &col); // NOLINT
+
+  return col;
+
+  // Buffer response = buffer_create(0);
+
+  // while (1) {
+  //   uint8_t byte = read_byte();
+
+  //   buffer_append(&response, byte);
+    
+  //   if (byte == 'R') {
+  //     break;
+  //   }
+  // }
 }
 
 void next_word(

@@ -16,6 +16,8 @@ size_t read_n_bytes(uint8_t *buf, size_t count);
 
 uint8_t read_byte(void);
 
+unsigned get_cursor_col(void);
+
 void next_word(
     const Buffer *buffer,
     size_t offset,

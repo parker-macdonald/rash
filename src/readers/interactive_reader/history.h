@@ -14,4 +14,8 @@ void history_add(InteractiveReader *reader);
 
 Buffer *history_curr(const InteractiveReader *reader);
 
+void write_current_line_to_history_file(const InteractiveReader *self);
+
+void clear_history_file(const InteractiveReader *self);
+
 #endif
