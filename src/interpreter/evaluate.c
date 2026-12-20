@@ -248,6 +248,8 @@ static char *internal_evaluate_arg(EvalState *s, bool *needs_globbing) {
     if (match(s, TK_ARG_END)) {
       break;
     }
+
+    unreachable();
   }
 
   return buffer_cstr(&buffer);

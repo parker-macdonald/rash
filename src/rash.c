@@ -112,7 +112,9 @@ static RashInstanceInitResult rash_instance_one_shot(Rash *out, int argc, char *
       }
     }
 
-    buffer_append(&command, ' ');
+    if (i != (size_t)argc - 1) {
+      buffer_append(&command, ' ');
+    }
   }
 
   one_shot_reader_create(&out->reader, command);

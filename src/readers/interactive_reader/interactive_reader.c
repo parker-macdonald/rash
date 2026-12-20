@@ -3,8 +3,10 @@
 #include <stdio.h>
 
 #include "lib/buffer.h"
+#include "lib/sys.h"
 #include "lib/utf_8.h"
 #include "global.h"
+#include "readers/interactive_reader/action_utils.h"
 #include "readers/interactive_reader/actions.h"
 #include "readers/interactive_reader/history.h"
 #include "readers/interactive_reader/raw_mode.h"
@@ -16,7 +18,15 @@ void interactive_reader_init(InteractiveReader *self) {
   self->history.length = 0;
   self->history.data = NULL;
 
+  if (getenv_buffer("HOME", &self->history_file) == -1) {
+    self->history_file = buffer_from_cstr("/dev/null");
+  } else {
+    buffer_append(&self->history_file, "/.rash_history");
+  }
+
   actions_default(&self->action_set);
+  
+  history_load_from_file(self, buffer_cstr(&self->history_file));
 }
 
 void interactive_reader_destroy(InteractiveReader *self) {
@@ -40,7 +50,12 @@ static void reader_begin(InteractiveReader *self) {
   self->history_curr = self->history.length;
 
   enable_raw_mode();
-  printf("\r%.*s", (int)self->prompt.length, self->prompt.char_ptr);
+
+  if (get_cursor_col() != 1) {
+    printf("\r\n%%no-newline%%\r\n");
+  }
+
+  buffer_print(&self->prompt);
   (void)fflush(stdout);
 }
 
@@ -65,6 +80,7 @@ const Buffer *interactive_reader_read(InteractiveReader *self) {
     }
   }
 
+  write_current_line_to_history_file(self);
   reader_end(self);
   return &self->buffer;
 }
@@ -75,4 +91,5 @@ void interactive_reader_hist_print(const InteractiveReader *self, int count) {
 
 void interactive_reader_hist_clear(InteractiveReader *self) {
   history_clear(self);
+  clear_history_file(self);
 }

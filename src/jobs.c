@@ -51,7 +51,6 @@ void jobs_init(Jobs *self, int tty_fd) {
 
   signal_assert(SIGTSTP, SIG_IGN);
   signal_assert(SIGTTOU, SIG_IGN);
-  signal_assert(SIGINT, SIG_IGN);
 
   if (tty_fd != -1) {
     // set ourselves as the foreground process

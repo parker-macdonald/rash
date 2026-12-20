@@ -513,7 +513,7 @@ static int single_quote(LexState *s) {
     }
 
     if (is_at_end(s)) {
-      error_f("rash: Expected closing ‘\"’ character.\n");
+      error_f("rash: Expected closing ‘'’ character.\n");
       return -1;
     }
 
@@ -641,9 +641,23 @@ static int scan_token(LexState *s) {
 
   // ------- comments -------
 
-  if (match(s, '#')) {
+  if (match_many(s, "//")) {
     end_argument_if_needed(s);
     s->current = s->source->length;
+    return 0;
+  }
+
+  if (match_many(s, "/*")) {
+    end_argument_if_needed(s);
+
+    while (!match_many(s, "*/")) {
+      if (is_at_end(s)) {
+        error("rash: expected closing ‘*/’ for comment.\n");
+        return -1;
+      }
+      
+      advance(s);
+    }
     return 0;
   }
 

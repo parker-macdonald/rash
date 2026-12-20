@@ -62,7 +62,6 @@ int execute(ExecutionContext context) {
 
     signal_assert(SIGTTOU, SIG_DFL);
     signal_assert(SIGTSTP, SIG_DFL);
-    signal_assert(SIGINT, SIG_DFL);
 
     if (context.stdout_fd != -1) {
       dup2_assert(context.stdout_fd, STDOUT_FILENO);

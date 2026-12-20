@@ -34,7 +34,7 @@ int builtin_exec(char *const *argv) {
     exit(builtin(&argv[1]));
   }
 
-  const char *exec_path = argv[0];
+  const char *exec_path = argv[1];
   // search path for executable
   if (strchr(argv[1], '/') == NULL) {
     exec_path = search_path(argv[1]);

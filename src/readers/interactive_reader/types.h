@@ -67,6 +67,8 @@ struct InteractiveReader {
   History history;
   size_t history_curr;
 
+  Buffer history_file;
+
   ActionSet action_set;
 
   Buffer buffer;

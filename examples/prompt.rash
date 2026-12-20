@@ -1,4 +1,4 @@
 #!/usr/bin/env rash
 
-# you can just do shell expression stuff in here
+// you can just do shell expression stuff in here
 config set interactive.prompt 'LOGIN + "@" + HOSTNAME + ":" + PPWD + (EUID == 0 ? "#" : "$") + " "'

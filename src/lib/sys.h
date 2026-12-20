@@ -1,10 +1,11 @@
 #ifndef SYS_H
 #define SYS_H
 
+#include <stddef.h>
+#include <signal.h>
+
 #include "lib/buffer.h"
 #include "lib/error.h"
-
-#include <signal.h>
 
 #define signal_assert(sig, handler) rash_assert(signal((sig), (handler)) != SIG_ERR, "signal failed")
 #define dup2_assert(fd1, fd2) rash_assert(dup2((fd1), (fd2)) != -1, "dup2 failed")
