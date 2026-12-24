@@ -51,7 +51,7 @@ static void reader_begin(InteractiveReader *self) {
 
   enable_raw_mode();
 
-  if (get_cursor_col() != 1) {
+  if (get_cursor_col() > 1) {
     printf("\r\n%%no-newline%%\r\n");
   }
 
