@@ -62,18 +62,6 @@ unsigned get_cursor_col(void) {
   (void)scanf("\033[%u;%uR", &row, &col); // NOLINT
 
   return col;
-
-  // Buffer response = buffer_create(0);
-
-  // while (1) {
-  //   uint8_t byte = read_byte();
-
-  //   buffer_append(&response, byte);
-    
-  //   if (byte == 'R') {
-  //     break;
-  //   }
-  // }
 }
 
 void next_word(
