@@ -18,7 +18,6 @@
 int history_load_from_file(InteractiveReader *reader, const char *filename) {
   FileReader file_reader;
   if (file_reader_create(&file_reader, filename)) {
-    error_f("rash: could not open history file: %s: %s\n", filename, strerror(errno));
     return -1;
   }
 
@@ -85,26 +84,23 @@ void write_current_line_to_history_file(const InteractiveReader *self) {
 
   int fd = open(file_path, O_WRONLY | O_CREAT | O_APPEND, 0664);
 
+  // cant save history, no harm no foul don't error
   if (fd == -1) {
-    error_f("rash: cannot open history file: `%s`: %s\n", file_path, strerror(errno));
     free(file_path);
     return;
   }
 
-  if (write_all(fd, self->buffer.void_ptr, self->buffer.length) == -1) {
-    error_f("rash: cannot write history to file: `%s`: %s\n", file_path, strerror(errno));
-    free(file_path);
-    return;
-  }
-
-  if (write(fd, "\n", 1) == -1) {
-    error_f("rash: cannot write history to file: `%s`: %s\n", file_path, strerror(errno));
+  if (
+    write_all(fd, self->buffer.void_ptr, self->buffer.length) == -1 ||
+    write(fd, "\n", 1) == -1
+  ) {
+    error_f("rash: cannot write history to file: `%s`: %s\r\n", file_path, strerror(errno));
     free(file_path);
     return;
   }
 
   if (close(fd) == -1) {
-    error_f("rash: cannot close history file: `%s`: %s\n", file_path, strerror(errno));
+    error_f("rash: cannot close history file: `%s`: %s\r\n", file_path, strerror(errno));
     free(file_path);
     return;
   }
@@ -117,14 +113,14 @@ void clear_history_file(const InteractiveReader *self) {
 
   int fd = open(file_path, O_WRONLY | O_CREAT | O_TRUNC, 0664);
 
+  // cant save history, no harm no foul don't error
   if (fd == -1) {
-    error_f("rash: cannot open history file: `%s`: %s\n", file_path, strerror(errno));
     free(file_path);
     return;
   }
 
   if (close(fd) == -1) {
-    error_f("rash: cannot close history file: `%s`: %s\n", file_path, strerror(errno));
+    error_f("rash: cannot close history file: `%s`: %s\r\n", file_path, strerror(errno));
     free(file_path);
     return;
   }
