@@ -22,13 +22,12 @@ void enable_raw_mode(void) {
        terminal input and output characters is disabled.  The terminal
        attributes are set as follows:
   */
-  newt.c_iflag = ~(tcflag_t)(IGNBRK | BRKINT | PARMRK | ISTRIP | INLCR | IGNCR |
-                             ICRNL | IXON);
-  newt.c_oflag &= ~(tcflag_t)OPOST;
-  newt.c_lflag &= ~(tcflag_t)(ECHO | ECHONL | ICANON | ISIG | IEXTEN);
-  newt.c_cflag &= ~(tcflag_t)(CSIZE | PARENB);
-  newt.c_cflag |= CS8;
-  tcsetattr(STDIN_FILENO, TCSANOW, &newt);
+  newt.c_iflag &= ~(tcflag_t)(BRKINT | ICRNL | INPCK | ISTRIP | IXON);
+  newt.c_oflag &= ~(tcflag_t)(OPOST);
+  newt.c_cflag |=  (tcflag_t)(CS8);
+  newt.c_lflag &= ~(tcflag_t)(ECHO | ICANON | IEXTEN | ISIG);
+  
+  tcsetattr(STDIN_FILENO, TCSAFLUSH, &newt);
 }
 
 void disable_raw_mode(void) {
