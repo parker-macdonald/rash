@@ -2,9 +2,17 @@
 #define ONE_SHOT_READER_H
 
 #include "lib/buffer.h"
-#include "readers/generic_reader.h"
 
-// takes ownership of line
-void one_shot_reader_create(GenericReader *out, Buffer line);
+typedef struct {
+  Buffer line;
+  bool has_read;
+} OneShotReader;
+
+// buffer `line` is cloned
+void one_shot_reader_create(OneShotReader *out, const Buffer *line);
+
+const Buffer *one_shot_reader_read(OneShotReader *self);
+
+void one_shot_reader_destroy(OneShotReader *self);
 
 #endif

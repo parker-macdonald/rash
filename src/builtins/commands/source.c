@@ -4,7 +4,6 @@
 #include <string.h>
 
 #include "builtins/builtin_funcs.h"
-#include "readers/file_reader.h"
 #include "interpreter/repl.h"
 #include "lib/error.h"
 #include "readers/generic_reader.h"
@@ -29,13 +28,13 @@ int builtin_source(char *const *argv) {
 
   GenericReader file_reader;
   
-  if (file_reader_create_generic(&file_reader, argv[1])) {
+  if (generic_reader_from_file(&file_reader, argv[1])) {
     error_f("source: %s: %s\n", argv[1], strerror(errno));
     return EXIT_FAILURE;
   }
 
   if (recursion_count > 10000) {
-    recursion_count = 0;
+    recursion_count--;
     error_f("rash: source... source... source... souce...\n");
     return EXIT_FAILURE;
   }

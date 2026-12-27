@@ -6,12 +6,9 @@
 #include <stdlib.h>
 
 #include "lib/buffer.h"
-#include "readers/generic_reader.h"
 
 
-const Buffer *file_reader_read(void *reader_ptr) {
-  FileReader *self = reader_ptr;
-
+const Buffer *file_reader_read(FileReader *self) {
   buffer_clear(&self->line);
 
   if (self->eof) {
@@ -48,16 +45,12 @@ const Buffer *file_reader_read(void *reader_ptr) {
   }
 }
 
-void file_reader_destroy(void *reader_ptr) {
-  FileReader *self = reader_ptr;
-
+void file_reader_destroy(FileReader *self) {
   if (fclose(self->file) == EOF) {
     perror("fclose");
   }
 
   buffer_destroy(&self->line);
-
-  free(self);
 }
 
 int file_reader_create(FileReader *out, const char *filepath) {
@@ -74,17 +67,3 @@ int file_reader_create(FileReader *out, const char *filepath) {
   return 0;
 }
 
-int file_reader_create_generic(GenericReader *out, const char *filepath) {
-  FileReader *reader = malloc(sizeof(FileReader));
-
-  if (file_reader_create(reader, filepath)) {
-    free(reader);
-    return -1;
-  }
-
-  out->reader_data = reader;
-  out->read_line = file_reader_read;
-  out->destroy = file_reader_destroy;
-
-  return 0;
-}

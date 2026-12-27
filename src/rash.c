@@ -10,10 +10,8 @@
 #include "lib/buffer.h"
 #include "lib/error.h"
 #include "rashrc.h"
-#include "readers/file_reader.h"
 #include "readers/generic_reader.h"
 #include "readers/interactive_reader/interactive_reader.h"
-#include "readers/one_shot_reader.h"
 #include "shell_vars/shell_vars.h"
 #include "jobs.h"
 #include "shlvl.h"
@@ -32,7 +30,7 @@ static const char *const HELP_STRING =
 static RashInstanceInitResult rash_instance_from_file(Rash *out, const char *filename, bool check_for_shebang, char *argv0) {
   GenericReader reader;
 
-  if (file_reader_create_generic(&reader, filename)) {
+  if (generic_reader_from_file(&reader, filename)) {
     error_f("rash: %s: %s\n", filename, strerror(errno));
     return UNEXPECTED_FAILURE;
   }
@@ -117,7 +115,9 @@ static RashInstanceInitResult rash_instance_one_shot(Rash *out, int argc, char *
     }
   }
 
-  one_shot_reader_create(&out->reader, command);
+  generic_reader_one_shot(&out->reader, &command);
+
+  buffer_destroy(&command);
 
   out->argv0 = argv[0];
   out->tty_fd = -1;

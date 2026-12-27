@@ -102,11 +102,12 @@ ShellVar *var_eval(const Buffer *expr) {
 
   EvalState state = { .tokens = &list, .current = 0 };
   ShellVar *var = evaluate_tokens(&state);
-
+  
   // !is_at_end
   if (state.current < state.tokens->length) {
     error("shell expression: expected end of input.\n");
     var_release(var);
+    token_list_destroy(&list);
     return NULL;
   }
 

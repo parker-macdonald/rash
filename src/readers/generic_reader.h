@@ -17,4 +17,8 @@ void generic_reader_destroy(GenericReader *self);
 
 void generic_reader_from_interactive(GenericReader *out, InteractiveReader *interactive);
 
+int generic_reader_from_file(GenericReader *out, const char *filepath);
+
+void generic_reader_one_shot(GenericReader *out, const Buffer *line);
+
 #endif

@@ -37,6 +37,10 @@ int history_load_from_file(InteractiveReader *reader, const char *filename) {
 }
 
 void history_clear(InteractiveReader *reader) {
+  for (size_t i = 0; i < reader->history.length; i++) {
+    buffer_destroy(&reader->history.data[i]);
+  }
+
   VECTOR_DESTROY(reader->history);
 
   reader->history._capacity = 0;
