@@ -31,6 +31,8 @@ int history_load_from_file(InteractiveReader *reader, const char *filename) {
     VECTOR_PUSH(reader->history, buffer_clone(line));
   }
 
+  file_reader_destroy(&file_reader);
+
   return 0;
 }
 
@@ -95,14 +97,12 @@ void write_current_line_to_history_file(const InteractiveReader *self) {
     write(fd, "\n", 1) == -1
   ) {
     error_f("rash: cannot write history to file: `%s`: %s\r\n", file_path, strerror(errno));
-    free(file_path);
-    return;
+    // fall through so that the file is closed
   }
 
   if (close(fd) == -1) {
     error_f("rash: cannot close history file: `%s`: %s\r\n", file_path, strerror(errno));
-    free(file_path);
-    return;
+    // fall through so that the file_path is freed
   }
 
   free(file_path);
@@ -121,8 +121,6 @@ void clear_history_file(const InteractiveReader *self) {
 
   if (close(fd) == -1) {
     error_f("rash: cannot close history file: `%s`: %s\r\n", file_path, strerror(errno));
-    free(file_path);
-    return;
   }
 
   free(file_path);
