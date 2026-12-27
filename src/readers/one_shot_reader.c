@@ -1,5 +1,8 @@
 #include "one_shot_reader.h"
-#include <stdlib.h>
+
+#include <stdbool.h>
+#include <stddef.h>
+
 #include "lib/buffer.h"
 
 void one_shot_reader_create(OneShotReader *out, const Buffer *line) {

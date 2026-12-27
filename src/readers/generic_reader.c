@@ -1,5 +1,7 @@
 #include "generic_reader.h"
 
+#include <stdlib.h>
+
 #include "lib/buffer.h"
 #include "readers/file_reader.h"
 #include "readers/interactive_reader/interactive_reader.h"
